@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TapPaw - Telegram WebApp</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: #0e0e1a;
+      color: #fff;
+      min-height: 100vh;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Hide all pages by default */
+    .page {
+      display: none;
+      padding: 20px;
+      min-height: calc(100vh - 70px);
+      overflow-y: auto;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #1a1a2e;
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0;
+      border-top: 1px solid #333;
+      z-index: 1000;
+    }
+
+    .nav-item {
+      flex: 1;
+      text-align: center;
+      padding: 8px 0;
+      cursor: pointer;
+      transition: all 0.3s;
+      border-radius: 8px;
+      margin: 0 5px;
+    }
+
+    .nav-item.active {
+      background: #4a00e0;
+      transform: scale(1.05);
+    }
+
+    .nav-item svg {
+      width: 24px;
+      height: 24px;
+      margin-bottom: 4px;
+      fill: #aaa;
+    }
+
+    .nav-item.active svg {
+      fill: #fff;
+    }
+
+    .nav-item span {
+      font-size: 10px;
+      color: #aaa;
+    }
+
+    .nav-item.active span {
+      color: #fff;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+      padding: 15px;
+      background: linear-gradient(135deg, #4a00e0, #8e2de2);
+      border-radius: 16px;
+      box-shadow: 0 4px 15px rgba(74, 0, 224, 0.3);
+    }
+
+    .header h1 {
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .points-display {
+      font-size: 18px;
+      margin-top: 8px;
+      font-weight: 600;
+    }
+
+    /* Tap Page */
+    .tap-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 70vh;
+    }
+
+    .dog-container {
+      width: 220px;
+      height: 220px;
+      background: radial-gradient(circle, #ff9a56, #ff6b6b);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 30px;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(255, 107, 107, 0.4);
+      transition: transform 0.1s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .dog-container:active {
+      transform: scale(0.95);
+    }
+
+    .dog {
+      font-size: 120px;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-15px); }
+    }
+
+    .energy-bar {
+      width: 80%;
+      height: 20px;
+      background: #333;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 15px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    .energy-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ff6b6b, #4ecdc4);
+      width: 100%;
+      transition: width 0.3s ease;
+      position: relative;
+    }
+
+    .energy-text {
+      text-align: center;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    /* Profile Page */
+    .profile-card {
+      background: #1a1a2e;
+      padding: 20px;
+      border-radius: 16px;
+      margin-bottom: 15px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    .profile-avatar {
+      width: 80px;
+      height: 80px;
+      background: #4a00e0;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 15px;
+      font-size: 36px;
+      font-weight: bold;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #333;
+    }
+
+    .info-row:last-child {
+      border-bottom: none;
+    }
+
+    .info-label {
+      color: #aaa;
+      font-size: 14px;
+    }
+
+    .info-value {
+      font-weight: 600;
+      font-size: 16px;
+    }
+
+    /* Task Page */
+    .task-item {
+      background: #1a1a2e;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    .task-info h4 {
+      margin-bottom: 4px;
+      font-size: 16px;
+    }
+
+    .task-reward {
+      color: #4ecdc4;
+      font-weight: 600;
+    }
+
+    .task-btn {
+      background: #4a00e0;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .task-btn:disabled {
+      background: #555;
+      cursor: not-allowed;
+    }
+
+    .task-btn.completed {
+      background: #4ecdc4;
+    }
+
+    /* Withdraw Page */
+    .withdraw-methods {
+      display: grid;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .method-card {
+      background: #1a1a2e;
+      padding: 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s;
+      border: 2px solid transparent;
+    }
+
+    .method-card.selected {
+      border-color: #4a00e0;
+      background: rgba(74, 0, 224, 0.1);
+    }
+
+    .method-icon {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+
+    .method-name {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .method-fee {
+      font-size: 12px;
+      color: #aaa;
+    }
+
+    .withdraw-form {
+      margin-top: 20px;
+      background: #1a1a2e;
+      padding: 20px;
+      border-radius: 12px;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: #aaa;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 12px;
+      background: #0e0e1a;
+      border: 1px solid #333;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 16px;
+    }
+
+    .withdraw-btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #4a00e0, #8e2de2);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 15px;
+      transition: all 0.3s;
+    }
+
+    .withdraw-btn:disabled {
+      background: #555;
+      cursor: not-allowed;
+    }
+
+    /* Floating Points */
+    .floating-points {
+      position: absolute;
+      font-weight: bold;
+      font-size: 24px;
+      color: #ffd700;
+      pointer-events: none;
+      animation: floatUp 1s ease-out forwards;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-100px);
+        opacity: 0;
+      }
+    }
+
+    /* Responsive */
+    @media (max-width: 480px) {
+      .dog-container {
+        width: 180px;
+        height: 180px;
+      }
+      .dog {
+        font-size: 100px;
+      }
+      .header h1 {
+        font-size: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Pages -->
+  <div id="profile-page" class="page active">
+    <div class="header">
+      <h1>Profile</h1>
+      <div class="points-display" id="profile-points">0 Points</div>
+    </div>
+    <div class="profile-card">
+      <div class="profile-avatar" id="user-avatar">?</div>
+      <div class="info-row">
+        <span class="info-label">Name</span>
+        <span class="info-value" id="user-name">Loading...</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Joined</span>
+        <span class="info-value" id="join-date">-</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Referral Code</span>
+        <span class="info-value" id="referral-code">-</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Total Points</span>
+        <span class="info-value" id="total-points">0</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="tap-page" class="page">
+    <div class="header">
+      <h1>Tap to Earn</h1>
+      <div class="points-display" id="tap-points">0 Points</div>
+    </div>
+    <div class="tap-container">
+      <div class="energy-bar">
+        <div class="energy-fill" id="energy-fill"></div>
+      </div>
+      <div class="energy-text" id="energy-text">100 / 100</div>
+      <div class="dog-container" id="dog-btn">
+        <div class="dog">🐶</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="task-page" class="page">
+    <div class="header">
+      <h1>Tasks</h1>
+      <div class="points-display">Complete to Earn</div>
+    </div>
+    <div id="task-list">
+      <!-- Tasks will be injected here -->
+    </div>
+  </div>
+
+  <div id="withdraw-page" class="page">
+    <div class="header">
+      <h1>Withdraw</h1>
+      <div class="points-display" id="withdraw-points">0 Points Available</div>
+    </div>
+    <div class="withdraw-methods" id="methods-container">
+      <!-- Methods injected dynamically -->
+    </div>
+    <div class="withdraw-form" id="withdraw-form" style="display:none;">
+      <div class="form-group">
+        <label>Amount to Withdraw</label>
+        <input type="number" id="withdraw-amount" placeholder="Min 5000 points" />
+      </div>
+      <div class="form-group">
+        <label id="method-detail-label">Address / Email</label>
+        <input type="text" id="withdraw-address" placeholder="Enter your details" />
+      </div>
+      <button class="withdraw-btn" id="submit-withdraw">Submit Request</button>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav">
+    <div class="nav-item active" data-page="profile-page">
+      <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+      <span>Profile</span>
+    </div>
+    <div class="nav-item" data-page="tap-page">
+      <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+      <span>Tap</span>
+    </div>
+    <div class="nav-item" data-page="task-page">
+      <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+      <span>Tasks</span>
+    </div>
+    <div class="nav-item" data-page="withdraw-page">
+      <svg viewBox="0 0 24 24"><path d="M7 15h2v2H7zm0-4h2v2H7zm0-4h2v2H7zm12 8h-6v-2h6zm0-4h-6v-2h6zm0-4h-6V7h6zM5 21h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2z"/></svg>
+      <span>Withdraw</span>
+    </div>
+  </div>
+
+  <script>
+    // Initialize Telegram WebApp
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+
+    // Database using LocalStorage
+    const DB = {
+      get: () => JSON.parse(localStorage.getItem('tappaw_db') || '{}'),
+      set: (data) => localStorage.setItem('tappaw_db', JSON.stringify(data)),
+      init: () => {
+        let db = DB.get();
+        if (!db.users) db.users = {};
+        if (!db.tasks) db.tasks = {};
+        if (!db.withdrawals) db.withdrawals = [];
+        DB.set(db);
+      }
+    };
+
+    DB.init();
+
+    // User Data
+    let currentUser = null;
+    let userId = tg.initDataUnsafe?.user?.id || 'guest_' + Date.now();
+
+    // Initialize User
+    function initUser() {
+      let db = DB.get();
+      if (!db.users[userId]) {
+        const name = tg.initDataUnsafe?.user?.first_name || 'Guest';
+        const refCode = 'REF' + Math.random().toString(36).substr(2, 6).toUpperCase();
+        db.users[userId] = {
+          id: userId,
+          name: name,
+          avatar: name.charAt(0).toUpperCase(),
+          joinDate: new Date().toISOString().split('T')[0],
+          referralCode: refCode,
+          points: 0,
+          energy: 100,
+          maxEnergy: 100,
+          lastEnergyUpdate: Date.now(),
+          tasks: {}
+        };
+      }
+      currentUser = db.users[userId];
+      DB.set(db);
+      updateUI();
+    }
+
+    // Update Energy Over Time
+    function updateEnergy() {
+      if (!currentUser) return;
+      const now = Date.now();
+      const elapsed = now - currentUser.lastEnergyUpdate;
+      const restoreRate = 1; // 1 energy per second
+      const restored = Math.floor(elapsed / 1000) * restoreRate;
+      
+      if (restored > 0 && currentUser.energy < currentUser.maxEnergy) {
+        currentUser.energy = Math.min(currentUser.maxEnergy, currentUser.energy + restored);
+        currentUser.lastEnergyUpdate = now - (elapsed % 1000);
+        saveUser();
+      }
+      
+      const fill = document.getElementById('energy-fill');
+      const text = document.getElementById('energy-text');
+      if (fill && text) {
+        const percent = (currentUser.energy / currentUser.maxEnergy) * 100;
+        fill.style.width = percent + '%';
+        text.textContent = `${currentUser.energy} / ${currentUser.maxEnergy}`;
+      }
+    }
+
+    // Save User
+    function saveUser() {
+      let db = DB.get();
+      db.users[userId] = currentUser;
+      DB.set(db);
+    }
+
+    // Update All Points Displays
+    function updatePoints() {
+      document.querySelectorAll('[id$="-points"]').forEach(el => {
+        if (el.id === 'tap-points' || el.id === 'profile-points' || el.id === 'withdraw-points') {
+          el.textContent = `${currentUser.points.toLocaleString()} Points`;
+        }
+        if (el.id === 'total-points') {
+          el.textContent = currentUser.points.toLocaleString();
+        }
+      });
+    }
+
+    // Update Profile
+    function updateProfile() {
+      document.getElementById('user-name').textContent = currentUser.name;
+      document.getElementById('user-avatar').textContent = currentUser.avatar;
+      document.getElementById('join-date').textContent = currentUser.joinDate;
+      document.getElementById('referral-code').textContent = currentUser.referralCode;
+    }
+
+    // Full UI Update
+    function updateUI() {
+      updatePoints();
+      updateProfile();
+      updateEnergy();
+      updateTasks();
+      updateWithdraw();
+    }
+
+    // Navigation
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        item.classList.add('active');
+        
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        const pageId = item.getAttribute('data-page');
+        document.getElementById(pageId).classList.add('active');
+        
+        if (pageId === 'tap-page') updateEnergy();
+        if (pageId === 'task-page') updateTasks();
+        if (pageId === 'withdraw-page') updateWithdraw();
+      });
+    });
+
+    // Tap Functionality
+    const dogBtn = document.getElementById('dog-btn');
+    let tapPoints = 1;
+
+    dogBtn.addEventListener('click', (e) => {
+      if (currentUser.energy <= 0) return;
+
+      // Reduce energy
+      currentUser.energy = Math.max(0, currentUser.energy - 1);
+      currentUser.lastEnergyUpdate = Date.now();
+      
+      // Add points
+      currentUser.points += tapPoints;
+      saveUser();
+      updatePoints();
+      updateEnergy();
+
+      // Floating points
+      const float = document.createElement('div');
+      float.className = 'floating-points';
+      float.textContent = '+' + tapPoints;
+      float.style.left = (e.clientX - 20) + 'px';
+      float.style.top = (e.clientY - 20) + 'px';
+      document.body.appendChild(float);
+      setTimeout(() => float.remove(), 1000);
+    });
+
+    // Tasks System
+    const youtubeTasks = [
+      { id: 'yt1', title: 'Watch Dog Training Tips', videoId: 'dQw4w9WgXcQ', reward: 1000 },
+      { id: 'yt2', title: 'Cute Puppies Compilation', videoId: 'M7lc1UVf-VE', reward: 1000 },
+      { id: 'yt3', title: 'How to Groom Your Dog', videoId: '3tmd-ClpJxA', reward: 1000 },
+      { id: 'yt4', title: 'Dog Park Adventures', videoId: 'S7M8dB4hD3s', reward: 1000 },
+      { id: 'yt5', title: 'Funny Dog Reactions', videoId: 'J---aiyznGQ', reward: 1000 },
+      { id: 'yt6', title: 'Best Dog Breeds 2025', videoId: 'k3f5rFb5v-4', reward: 1000 }
+    ];
+
+    function updateTasks() {
+      const container = document.getElementById('task-list');
+      container.innerHTML = '';
+
+      youtubeTasks.forEach(task => {
+        const completed = currentUser.tasks[task.id];
+        const item = document.createElement('div');
+        item.className = 'task-item';
+        item.innerHTML = `
+          <div class="task-info">
+            <h4>${task.title}</h4>
+            <div class="task-reward">+${task.reward} points</div>
+          </div>
+          <button class="task-btn ${completed ? 'completed' : ''}" 
+                  ${completed ? 'disabled' : ''} data-task="${task.id}">
+            ${completed ? '✓ Done' : 'Watch'}
+          </button>
+        `;
+        container.appendChild(item);
+
+        if (!completed) {
+          item.querySelector('.task-btn').addEventListener('click', () => {
+            openYouTube(task.videoId, task.id, task.reward);
+          });
+        }
+      });
+    }
+
+    function openYouTube(videoId, taskId, reward) {
+      const win = window.open(`https://www.youtube.com/watch?v=${videoId}`, '_blank');
+      const timer = setInterval(() => {
+        if (win.closed) {
+          clearInterval(timer);
+          completeTask(taskId, reward);
+        }
+      }, 1000);
+    }
+
+    function completeTask(taskId, reward) {
+      currentUser.tasks[taskId] = true;
+      currentUser.points += reward;
+      saveUser();
+      updateUI();
+      tg.showAlert(`Task completed! +${reward} points`);
+    }
+
+    // Withdraw System
+    const methods = [
+      { id: 'paypal', name: 'PayPal', icon: '💳', fee: '2% fee', min: 5000 },
+      { id: 'bitcoin', name: 'Bitcoin', icon: '₿', fee: '0.0005 BTC', min: 10000 },
+      { id: 'wire', name: 'Bank Transfer', icon: '🏦', fee: '$5 fee', min: 20000 }
+    ];
+
+    let selectedMethod = null;
+
+    function updateWithdraw() {
+      const container = document.getElementById('methods-container');
+      container.innerHTML = '';
+
+      methods.forEach(m => {
+        const card = document.createElement('div');
+        card.className = 'method-card';
+        card.innerHTML = `
+          <div class="method-icon">${m.icon}</div>
+          <div class="method-name">${m.name}</div>
+          <div class="method-fee">${m.fee} • Min: ${m.min}</div>
+        `;
+        card.addEventListener('click', () => {
+          document.querySelectorAll('.method-card').forEach(c => c.classList.remove('selected'));
+          card.classList.add('selected');
+          selectedMethod = m;
+          document.getElementById('withdraw-form').style.display = 'block';
+          document.getElementById('method-detail-label').textContent = 
+            m.id === 'paypal' ? 'PayPal Email' : 
+            m.id === 'bitcoin' ? 'BTC Address' : 'Bank Account';
+        });
+        container.appendChild(card);
+      });
+
+      updatePoints();
+    }
+
+    document.getElementById('submit-withdraw').addEventListener('click', () => {
+      if (!selectedMethod) return tg.showAlert('Select a method');
+      
+      const amount = parseInt(document.getElementById('withdraw-amount').value);
+      const address = document.getElementById('withdraw-address').value.trim();
+
+      if (!amount || amount < selectedMethod.min) {
+        return tg.showAlert(`Minimum ${selectedMethod.min} points`);
+      }
+      if (amount > currentUser.points) {
+        return tg.showAlert('Not enough points');
+      }
+      if (!address) {
+        return tg.showAlert('Enter withdrawal details');
+      }
+
+      // Record withdrawal
+      let db = DB.get();
+      db.withdrawals.push({
+        userId,
+        method: selectedMethod.id,
+        amount,
+        address,
+        date: new Date().toISOString(),
+        status: 'pending'
+      });
+      currentUser.points -= amount;
+      DB.set(db);
+      saveUser();
+
+      tg.showAlert(`Withdrawal requested! ${amount} points to ${selectedMethod.name}`);
+      document.getElementById('withdraw-form').style.display = 'none';
+      document.getElementById('withdraw-amount').value = '';
+      document.getElementById('withdraw-address').value = '';
+      updateUI();
+    });
+
+    // Energy Regeneration Loop
+    setInterval(updateEnergy, 1000);
+
+    // Initialize
+    window.addEventListener('load', () => {
+      initUser();
+      updateUI();
+      tg.expand();
+    });
+
+    // Handle visibility change
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        updateEnergy();
+      }
+    });
+  </script>
+</body>
+</html>
